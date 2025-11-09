@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DiseaseTrend — WHO Live Dashboard (Google Maps)</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+
+  <style>
+    :root{ --bg:#071428; --panel:#0b1d2a; --muted:#9fb3c9; --accent:#00d4ff; }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,system-ui,Arial,sans-serif;background:linear-gradient(180deg,#041123,#071428);color:var(--accent)}
+    header{padding:18px 12px;text-align:center}
+    h1{margin:0;font-size:clamp(18px,3vw,28px)}
+    .app{max-width:1200px;margin:18px auto;padding:12px;display:grid;grid-template-columns:1fr 420px;gap:18px}
+    @media(max-width:980px){ .app{grid-template-columns:1fr} }
+    .panel{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border-radius:12px; padding:14px; border:1px solid rgba(255,255,255,0.04); box-shadow:0 12px 36px rgba(0,0,0,0.45)}
+    .controls{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    input.search, select.search{width:100%;padding:10px;border-radius:10px;background:#071a29;border:1px solid rgba(255,255,255,0.06);color:var(--accent)}
+    button.primary{padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(180deg,var(--accent),#008cff);color:#031522;font-weight:700;cursor:pointer}
+    #combinedChart,#focusChart,#pieChart{width:100% !important;height:300px !important}
+    .map-wrap{background:var(--panel);padding:10px;border-radius:12px}
+    #map{width:360px;height:360px;display:block;margin:8px auto;border-radius:8px;overflow:hidden;background:#000}
+    .legend{background:var(--panel);padding:10px;border-radius:10px;color:var(--muted);font-size:13px}
+    footer{color:var(--muted);text-align:center;margin:18px}
+    .muted{color:var(--muted)}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>DiseaseTrend — WHO Live Dashboard (Google Maps)</h1>
+    <div class="muted">Select a country and indicator, then highlight it on the map. Data from WHO GHO (yearly indicators). If WHO has no data for a pair, demo values are used.</div>
+  </header>
+
+  <div class="app">
+    <main>
+      <div class="panel">
+        <div class="controls">
+          <div style="flex:1">
+            <label class="muted" style="display:block;font-size:13px">Search country</label>
+            <input id="countrySearch" class="search" placeholder="Type to filter countries (e.g. India)" />
+            <select id="countrySelect" class="search" style="margin-top:8px"></select>
+          </div>
+
+          <div style="width:180px;display:flex;flex-direction:column;gap:8px">
+            <button id="loadBtn" class="primary">Load WHO Data</button>
+            <button id="highlightBtn" class="primary" style="background:linear-gradient(180deg,#ff9f00,#ff6f00);">Highlight on Map</button>
+          </div>
+        </div>
+
+        <h3 style="color:#bfe7ff;margin:8px 0">Combined Trends — Multiple Indicators</h3>
+        <canvas id="combinedChart"></canvas>
+
+        <div style="height:12px"></div>
+        <div style="display:grid;grid-template-columns:1fr 300px;gap:12px">
+          <div class="panel" style="padding:12px">
+            <label class="muted" style="display:block;font-size:13px">Focus Indicator</label>
+            <select id="indicatorSelect" style="width:100%;margin-bottom:8px;padding:8px;border-radius:8px;background:#071a29;color:var(--accent)"></select>
+            <canvas id="focusChart"></canvas>
+          </div>
+
+          <div class="panel" style="padding:12px">
+            <h4 style="margin:0 0 8px;color:#bfe7ff">Recent Distribution</h4>
+            <canvas id="pieChart"></canvas>
+            <div style="height:8px"></div>
+            <div class="legend" id="metaBox">Latest values will appear here</div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <aside>
+      <div class="map-wrap panel">
+        <h4 style="margin:0 0 8px;color:#bfe7ff;text-align:center">Interactive Map</h4>
+        <div id="map"></div>
+        <div class="legend" id="mapInfo">Pin will appear when a country is highlighted.</div>
+      </div>
+
+      <div class="panel" style="margin-top:12px">
+        <h4 style="margin:0 0 8px;color:#bfe7ff">Available Indicators</h4>
+        <div id="indicatorList" style="display:grid;gap:6px;max-height:300px;overflow:auto"> </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>Tip: WHO indicator coverage varies. The dashboard uses WHO GHO endpoints and safely falls back to demo data when needed.</footer>
+
+<script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDsQGLucplb8KBup7f-W8FjIEWbU77DUQQ&callback=initMap"></script>
+
+  <script>
+    // ---------- Indicators & countries (same as before) ----------
+    const INDICATORS = {
+      "Malaria estimated cases": "MALARIA_EST_CASES",
+      "Malaria estimated deaths": "MALARIA_EST_DEATHS",
+      "Tuberculosis incidence (per 100k)": "TBINCIDENCE",
+      "HIV prevalence (% adults)": "HIV_0000000001",
+      "Influenza mortality": "INFLUENZA_MORTALITY",
+      "Diabetes prevalence (% adults)": "DIABETES_PREVALENCE",
+      "Measles reported cases": "MEASLES_REPORTEDCASES",
+      "Hepatitis B (HBV) coverage": "HEPB3_COVERAGE",
+      "Cancer incidence": "CANCER_INCIDENCE",
+      "Road traffic mortality": "MORTALITYROADTRAFFIC",
+      "Maternal mortality ratio": "MMR",
+      "Child mortality (under-5)": "CHILDMORTALLCAUSES"
+    };
+
+    const COUNTRIES = {
+      "Afghanistan":"AFG","Albania":"ALB","Algeria":"DZA","Andorra":"AND","Angola":"AGO","Antigua and Barbuda":"ATG",
+      "Argentina":"ARG","Armenia":"ARM","Australia":"AUS","Austria":"AUT","Azerbaijan":"AZE","Bahamas":"BHS",
+      "Bahrain":"BHR","Bangladesh":"BGD","Barbados":"BRB","Belarus":"BLR","Belgium":"BEL","Belize":"BLZ",
+      "Benin":"BEN","Bhutan":"BTN","Bolivia":"BOL","Bosnia and Herzegovina":"BIH","Botswana":"BWA","Brazil":"BRA",
+      "Brunei Darussalam":"BRN","Bulgaria":"BGR","Burkina Faso":"BFA","Burundi":"BDI","Cabo Verde":"CPV","Cambodia":"KHM",
+      "Cameroon":"CMR","Canada":"CAN","Central African Republic":"CAF","Chad":"TCD","Chile":"CHL","China":"CHN",
+      "Colombia":"COL","Comoros":"COM","Congo":"COG","Costa Rica":"CRI","Cote d'Ivoire":"CIV","Croatia":"HRV",
+      "Cuba":"CUB","Cyprus":"CYP","Czechia":"CZE","Democratic People's Republic of Korea":"PRK","Democratic Republic of the Congo":"COD",
+      "Denmark":"DNK","Djibouti":"DJI","Dominica":"DMA","Dominican Republic":"DOM","Ecuador":"ECU","Egypt":"EGY",
+      "El Salvador":"SLV","Equatorial Guinea":"GNQ","Eritrea":"ERI","Estonia":"EST","Eswatini":"SWZ","Ethiopia":"ETH",
+      "Fiji":"FJI","Finland":"FIN","France":"FRA","Gabon":"GAB","Gambia":"GMB","Georgia":"GEO","Germany":"DEU",
+      "Ghana":"GHA","Greece":"GRC","Grenada":"GRD","Guatemala":"GTM","Guinea":"GIN","Guinea-Bissau":"GNB","Guyana":"GUY",
+      "Haiti":"HTI","Honduras":"HND","Hungary":"HUN","Iceland":"ISL","India":"IND","Indonesia":"IDN","Iran (Islamic Republic of)":"IRN",
+      "Iraq":"IRQ","Ireland":"IRL","Israel":"ISR","Italy":"ITA","Jamaica":"JAM","Japan":"JPN","Jordan":"JOR","Kazakhstan":"KAZ",
+      "Kenya":"KEN","Kiribati":"KIR","Kuwait":"KWT","Kyrgyzstan":"KGZ","Lao People's Democratic Republic":"LAO","Latvia":"LVA",
+      "Lebanon":"LBN","Lesotho":"LSO","Liberia":"LBR","Libya":"LBY","Liechtenstein":"LIE","Lithuania":"LTU","Luxembourg":"LUX",
+      "Madagascar":"MDG","Malawi":"MWI","Malaysia":"MYS","Maldives":"MDV","Mali":"MLI","Malta":"MLT","Marshall Islands":"MHL",
+      "Mauritania":"MRT","Mauritius":"MUS","Mexico":"MEX","Micronesia (Federated States of)":"FSM","Monaco":"MCO","Mongolia":"MNG",
+      "Montenegro":"MNE","Morocco":"MAR","Mozambique":"MOZ","Myanmar":"MMR","Namibia":"NAM","Nauru":"NRU","Nepal":"NPL",
+      "Netherlands":"NLD","New Zealand":"NZL","Nicaragua":"NIC","Niger":"NER","Nigeria":"NGA","North Macedonia":"MKD","Norway":"NOR",
+      "Oman":"OMN","Pakistan":"PAK","Palau":"PLW","Panama":"PAN","Papua New Guinea":"PNG","Paraguay":"PRY","Peru":"PER","Philippines":"PHL",
+      "Poland":"POL","Portugal":"PRT","Qatar":"QAT","Republic of Korea":"KOR","Republic of Moldova":"MDA","Romania":"ROU","Russian Federation":"RUS",
+      "Rwanda":"RWA","Saint Kitts and Nevis":"KNA","Saint Lucia":"LCA","Saint Vincent and the Grenadines":"VCT","Samoa":"WSM","San Marino":"SMR",
+      "Sao Tome and Principe":"STP","Saudi Arabia":"SAU","Senegal":"SEN","Serbia":"SRB","Seychelles":"SYC","Sierra Leone":"SLE","Singapore":"SGP",
+      "Slovakia":"SVK","Slovenia":"SVN","Solomon Islands":"SLB","Somalia":"SOM","South Africa":"ZAF","South Sudan":"SSD","Spain":"ESP",
+      "Sri Lanka":"LKA","Sudan":"SDN","Suriname":"SUR","Sweden":"SWE","Switzerland":"CHE","Syrian Arab Republic":"SYR","Tajikistan":"TJK",
+      "Thailand":"THA","Timor-Leste":"TLS","Togo":"TGO","Tonga":"TON","Trinidad and Tobago":"TTO","Tunisia":"TUN","Turkey":"TUR",
+      "Turkmenistan":"TKM","Tuvalu":"TUV","Uganda":"UGA","Ukraine":"UKR","United Arab Emirates":"ARE","United Kingdom":"GBR","United States of America":"USA",
+      "Uruguay":"URY","Uzbekistan":"UZB","Vanuatu":"VUT","Venezuela (Bolivarian Republic of)":"VEN","Viet Nam":"VNM","Yemen":"YEM","Zambia":"ZMB","Zimbabwe":"ZWE"
+    };
+
+    // ✅ CORRECTED: A complete list of all country centroids
+    const CENTROIDS = {
+        "AFG": { lat: 33.93911, lon: 67.709953 },
+        "ALB": { lat: 41.153332, lon: 20.168331 },
+        "DZA": { lat: 28.033886, lon: 1.659626 },
+        "AND": { lat: 42.506285, lon: 1.521801 },
+        "AGO": { lat: -11.202692, lon: 17.873887 },
+        "ATG": { lat: 17.060816, lon: -61.796428 },
+        "ARG": { lat: -38.416097, lon: -63.616672 },
+        "ARM": { lat: 40.069099, lon: 45.038189 },
+        "AUS": { lat: -25.274398, lon: 133.775136 },
+        "AUT": { lat: 47.516231, lon: 14.550072 },
+        "AZE": { lat: 40.143105, lon: 47.576927 },
+        "BHS": { lat: 25.03428, lon: -77.39628 },
+        "BHR": { lat: 25.930414, lon: 50.637772 },
+        "BGD": { lat: 23.684994, lon: 90.356331 },
+        "BRB": { lat: 13.193887, lon: -59.543198 },
+        "BLR": { lat: 53.709807, lon: 27.953389 },
+        "BEL": { lat: 50.503887, lon: 4.469936 },
+        "BLZ": { lat: 17.189877, lon: -88.49765 },
+        "BEN": { lat: 9.30769, lon: 2.315834 },
+        "BTN": { lat: 27.514162, lon: 90.433601 },
+        "BOL": { lat: -16.290154, lon: -63.588653 },
+        "BIH": { lat: 43.915886, lon: 17.679076 },
+        "BWA": { lat: -22.328474, lon: 24.684866 },
+        "BRA": { lat: -14.235004, lon: -51.92528 },
+        "BRN": { lat: 4.535277, lon: 114.727669 },
+        "BGR": { lat: 42.733883, lon: 25.48583 },
+        "BFA": { lat: 12.238333, lon: -1.561593 },
+        "BDI": { lat: -3.373056, lon: 29.918886 },
+        "CPV": { lat: 16.5388, lon: -23.0418 },
+        "KHM": { lat: 12.565679, lon: 104.990963 },
+        "CMR": { lat: 7.369722, lon: 12.354722 },
+        "CAN": { lat: 56.130366, lon: -106.346771 },
+        "CAF": { lat: 6.611111, lon: 20.939444 },
+        "TCD": { lat: 15.454166, lon: 18.732207 },
+        "CHL": { lat: -35.675147, lon: -71.542969 },
+        "CHN": { lat: 35.86166, lon: 104.195397 },
+        "COL": { lat: 4.570868, lon: -74.297333 },
+        "COM": { lat: -11.875001, lon: 43.872219 },
+        "COG": { lat: -0.228021, lon: 15.827659 },
+        "CRI": { lat: 9.748917, lon: -83.753428 },
+        "CIV": { lat: 7.539989, lon: -5.54708 },
+        "HRV": { lat: 45.1, lon: 15.2 },
+        "CUB": { lat: 21.521757, lon: -77.781167 },
+        "CYP": { lat: 35.126413, lon: 33.429859 },
+        "CZE": { lat: 49.817492, lon: 15.472962 },
+        "PRK": { lat: 40.339852, lon: 127.510093 },
+        "COD": { lat: -4.038333, lon: 21.758664 },
+        "DNK": { lat: 56.26392, lon: 9.501785 },
+        "DJI": { lat: 11.825138, lon: 42.590275 },
+        "DMA": { lat: 15.414999, lon: -61.370976 },
+        "DOM": { lat: 18.735693, lon: -70.162651 },
+        "ECU": { lat: -1.831239, lon: -78.183406 },
+        "EGY": { lat: 26.820553, lon: 30.802498 },
+        "SLV": { lat: 13.794185, lon: -88.89653 },
+        "GNQ": { lat: 1.650801, lon: 10.267895 },
+        "ERI": { lat: 15.179384, lon: 39.782334 },
+        "EST": { lat: 58.595272, lon: 25.013607 },
+        "SWZ": { lat: -26.522503, lon: 31.465866 },
+        "ETH": { lat: 9.145, lon: 40.489673 },
+        "FJI": { lat: -17.713371, lon: 178.065032 },
+        "FIN": { lat: 61.92411, lon: 25.748151 },
+        "FRA": { lat: 46.227638, lon: 2.213749 },
+        "GAB": { lat: -0.803689, lon: 11.609444 },
+        "GMB": { lat: 13.443182, lon: -15.310139 },
+        "GEO": { lat: 42.315407, lon: 43.356892 },
+        "DEU": { lat: 51.165691, lon: 10.451526 },
+        "GHA": { lat: 7.946527, lon: -1.023194 },
+        "GRC": { lat: 39.074208, lon: 21.824312 },
+        "GRD": { lat: 12.262776, lon: -61.604171 },
+        "GTM": { lat: 15.783471, lon: -90.230759 },
+        "GIN": { lat: 9.945587, lon: -9.696645 },
+        "GNB": { lat: 11.803749, lon: -15.180413 },
+        "GUY": { lat: 4.860416, lon: -58.93018 },
+        "HTI": { lat: 18.971187, lon: -72.285215 },
+        "HND": { lat: 15.199999, lon: -86.241905 },
+        "HUN": { lat: 47.162494, lon: 19.503304 },
+        "ISL": { lat: 64.963051, lon: -19.020835 },
+        "IND": { lat: 22.3511148, lon: 78.6677428 },
+        "IDN": { lat: -0.789275, lon: 113.921327 },
+        "IRN": { lat: 32.427908, lon: 53.688046 },
+        "IRQ": { lat: 33.223191, lon: 43.679291 },
+        "IRL": { lat: 53.41291, lon: -8.24389 },
+        "ISR": { lat: 31.046051, lon: 34.851612 },
+        "ITA": { lat: 41.87194, lon: 12.56738 },
+        "JAM": { lat: 18.109581, lon: -77.297508 },
+        "JPN": { lat: 36.204824, lon: 138.252924 },
+        "JOR": { lat: 30.585164, lon: 36.238414 },
+        "KAZ": { lat: 48.019573, lon: 66.923684 },
+        "KEN": { lat: -0.023559, lon: 37.906193 },
+        "KIR": { lat: -3.370417, lon: -168.734039 },
+        "KWT": { lat: 29.31166, lon: 47.481766 },
+        "KGZ": { lat: 41.20438, lon: 74.766098 },
+        "LAO": { lat: 19.85627, lon: 102.495496 },
+        "LVA": { lat: 56.879635, lon: 24.603189 },
+        "LBN": { lat: 33.854721, lon: 35.862285 },
+        "LSO": { lat: -29.609988, lon: 28.233608 },
+        "LBR": { lat: 6.428055, lon: -9.429499 },
+        "LBY": { lat: 26.3351, lon: 17.228331 },
+        "LIE": { lat: 47.166, lon: 9.5555 },
+        "LTU": { lat: 55.169438, lon: 23.881275 },
+        "LUX": { lat: 49.815273, lon: 6.129583 },
+        "MDG": { lat: -18.766947, lon: 46.869107 },
+        "MWI": { lat: -13.254308, lon: 34.301525 },
+        "MYS": { lat: 4.210484, lon: 101.975766 },
+        "MDV": { lat: 3.202778, lon: 73.22068 },
+        "MLI": { lat: 17.570692, lon: -3.996166 },
+        "MLT": { lat: 35.937496, lon: 14.375416 },
+        "MHL": { lat: 7.131474, lon: 171.184478 },
+        "MRT": { lat: 21.00789, lon: -10.940835 },
+        "MUS": { lat: -20.348404, lon: 57.552152 },
+        "MEX": { lat: 23.634501, lon: -102.552784 },
+        "FSM": { lat: 7.425554, lon: 150.550812 },
+        "MCO": { lat: 43.738418, lon: 7.424616 },
+        "MNG": { lat: 46.862496, lon: 103.846656 },
+        "MNE": { lat: 42.708678, lon: 19.37439 },
+        "MAR": { lat: 31.791702, lon: -7.09262 },
+        "MOZ": { lat: -18.665695, lon: 35.529562 },
+        "MMR": { lat: 21.913965, lon: 95.956223 },
+        "NAM": { lat: -22.95764, lon: 18.49041 },
+        "NRU": { lat: -0.522778, lon: 166.931503 },
+        "NPL": { lat: 28.394857, lon: 84.124008 },
+        "NLD": { lat: 52.132633, lon: 5.291266 },
+        "NZL": { lat: -40.900557, lon: 174.885971 },
+        "NIC": { lat: 12.865416, lon: -85.207229 },
+        "NER": { lat: 17.607789, lon: 8.08168 },
+        "NGA": { lat: 9.081999, lon: 8.675277 },
+        "MKD": { lat: 41.608635, lon: 21.745275 },
+        "NOR": { lat: 60.472024, lon: 8.468946 },
+        "OMN": { lat: 21.512583, lon: 55.923258 },
+        "PAK": { lat: 30.375321, lon: 69.345116 },
+        "PLW": { lat: 7.51498, lon: 134.58252 },
+        "PAN": { lat: 8.537981, lon: -80.782127 },
+        "PNG": { lat: -6.314993, lon: 143.95555 },
+        "PRY": { lat: -23.442503, lon: -58.443832 },
+        "PER": { lat: -9.189967, lon: -75.015152 },
+        "PHL": { lat: 12.879721, lon: 121.774017 },
+        "POL": { lat: 51.919438, lon: 19.145136 },
+        "PRT": { lat: 39.399872, lon: -8.224454 },
+        "QAT": { lat: 25.354826, lon: 51.183884 },
+        "KOR": { lat: 35.907757, lon: 127.766922 },
+        "MDA": { lat: 47.411631, lon: 28.369885 },
+        "ROU": { lat: 45.943161, lon: 24.96676 },
+        "RUS": { lat: 61.52401, lon: 105.318756 },
+        "RWA": { lat: -1.940278, lon: 29.873888 },
+        "KNA": { lat: 17.357822, lon: -62.782998 },
+        "LCA": { lat: 13.909444, lon: -60.978893 },
+        "VCT": { lat: 12.984305, lon: -61.287228 },
+        "WSM": { lat: -13.759029, lon: -172.104629 },
+        "SMR": { lat: 43.94236, lon: 12.457777 },
+        "STP": { lat: 0.18636, lon: 6.613081 },
+        "SAU": { lat: 23.885942, lon: 45.079162 },
+        "SEN": { lat: 14.497401, lon: -14.452362 },
+        "SRB": { lat: 44.016521, lon: 21.005859 },
+        "SYC": { lat: -4.679574, lon: 55.491977 },
+        "SLE": { lat: 8.460555, lon: -11.779889 },
+        "SGP": { lat: 1.352083, lon: 103.819836 },
+        "SVK": { lat: 48.669026, lon: 19.699024 },
+        "SVN": { lat: 46.151241, lon: 14.995463 },
+        "SLB": { lat: -9.64571, lon: 160.156194 },
+        "SOM": { lat: 5.152149, lon: 46.199616 },
+        "ZAF": { lat: -30.559482, lon: 22.937506 },
+        "SSD": { lat: 6.876985, lon: 31.306979 },
+        "ESP": { lat: 40.463667, lon: -3.74922 },
+        "LKA": { lat: 7.873054, lon: 80.771797 },
+        "SDN": { lat: 12.862807, lon: 30.217636 },
+        "SUR": { lat: 3.919305, lon: -56.027783 },
+        "SWE": { lat: 60.128161, lon: 18.643501 },
+        "CHE": { lat: 46.818188, lon: 8.227512 },
+        "SYR": { lat: 34.802075, lon: 38.99677 },
+        "TJK": { lat: 38.861034, lon: 71.276093 },
+        "THA": { lat: 15.870032, lon: 100.992541 },
+        "TLS": { lat: -8.874217, lon: 125.727539 },
+        "TGO": { lat: 8.619543, lon: 0.824782 },
+        "TON": { lat: -21.178986, lon: -175.198242 },
+        "TTO": { lat: 10.691803, lon: -61.222503 },
+        "TUN": { lat: 33.886917, lon: 9.537499 },
+        "TUR": { lat: 38.963745, lon: 35.243322 },
+        "TKM": { lat: 38.969719, lon: 59.556255 },
+        "TUV": { lat: -7.109535, lon: 177.64933 },
+        "UGA": { lat: 1.373333, lon: 32.290275 },
+        "UKR": { lat: 48.379433, lon: 31.16558 },
+        "ARE": { lat: 23.424076, lon: 53.847818 },
+        "GBR": { lat: 55.378051, lon: -3.435973 },
+        "USA": { lat: 39.8097343, lon: -98.5556199 },
+        "URY": { lat: -32.522779, lon: -55.765835 },
+        "UZB": { lat: 41.377491, lon: 64.585262 },
+        "VUT": { lat: -15.376706, lon: 166.959158 },
+        "VEN": { lat: 6.42375, lon: -66.58973 },
+        "VNM": { lat: 14.058324, lon: 108.277199 },
+        "YEM": { lat: 15.552727, lon: 48.516388 },
+        "ZMB": { lat: -13.133897, lon: 27.849332 },
+        "ZWE": { lat: -19.015438, lon: 29.154857 }
+    };
+
+
+    // ---------- DOM refs & UI populate ----------
+    const countrySelect = document.getElementById('countrySelect');
+    const countrySearch = document.getElementById('countrySearch');
+    const loadBtn = document.getElementById('loadBtn');
+    const highlightBtn = document.getElementById('highlightBtn');
+    const indicatorSelect = document.getElementById('indicatorSelect');
+    const indicatorList = document.getElementById('indicatorList');
+    const metaBox = document.getElementById('metaBox');
+    const mapInfo = document.getElementById('mapInfo');
+
+    function populateCountries(){
+      const frag = document.createDocumentFragment();
+      Object.keys(COUNTRIES).forEach(name=>{
+        const opt = document.createElement('option'); opt.value = COUNTRIES[name]; opt.textContent = name; frag.appendChild(opt);
+      });
+      countrySelect.appendChild(frag);
+      countrySelect.value = 'IND';
+    }
+    countrySearch.addEventListener('input', ()=>{
+      const q = countrySearch.value.toLowerCase().trim();
+      Array.from(countrySelect.options).forEach(opt=> opt.style.display = opt.textContent.toLowerCase().includes(q) ? 'block' : 'none');
+    });
+    function populateIndicators(){
+      indicatorSelect.innerHTML = Object.keys(INDICATORS).map(k=> `<option value="${INDICATORS[k]}">${k}</option>`).join('');
+      indicatorList.innerHTML = Object.keys(INDICATORS).map(k=> `<div style="padding:8px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border:1px solid rgba(255,255,255,0.03)"><strong>${k}</strong><div style="color:var(--muted);font-size:13px">${INDICATORS[k]}</div></div>`).join('');
+    }
+
+    // ---------- WHO data helpers & charts ----------
+    async function fetchIndicatorForCountry(code, countryISO){
+      const url = `https://corsproxy.io/?https://ghoapi.azureedge.net/api/${code}?$filter=SpatialDim eq '${countryISO}'`;
+      try{
+        const r = await fetch(url);
+        if(!r.ok) return [];
+        const json = await r.json();
+        return json.value || [];
+      }catch(e){ console.warn('WHO fetch failed', e); return []; }
+    }
+    function normalizeSeries(values){
+      const rows = values.filter(v=> v.NumericValue !== undefined && v.NumericValue !== null);
+      rows.sort((a,b)=> (''+a.TimeDim).localeCompare(''+b.TimeDim));
+      return { years: rows.map(r=>r.TimeDim), values: rows.map(r=>Number(r.NumericValue)) };
+    }
+    function demoSeries(){
+      const years = []; const now = new Date().getFullYear();
+      for(let y=now-9;y<=now;y++) years.push(''+y);
+      const values = years.map((_,i)=> Math.max(0, Math.round(50 + 40*Math.sin(i/2) + (Math.random()*40-20))));
+      return { years, values };
+    }
+    let combinedChart, focusChart, pieChart;
+    function unionYears(list){ const s=new Set(); list.forEach(it=> it.years.forEach(y=>s.add(y))); return Array.from(s).sort(); }
+    function seriesForYears(master, series){ const map={}; series.years.forEach((y,i)=> map[y]=series.values[i]); return master.map(y=> map[y]!==undefined ? map[y] : null); }
+
+    function renderCombined(results){
+      const years = unionYears(results.length?results:[]);
+      if(!years.length){ const d=demoSeries(); years.splice(0,years.length,...d.years); }
+      const colors = results.map((_,i)=> `hsl(${(i*360/results.length).toFixed(0)} 85% 55%)`);
+      const datasets = results.map((r,i)=> ({ label:r.name, data: seriesForYears(years,r), borderColor:colors[i], backgroundColor: colors[i].replace('% 55%','% 20%'), tension:0.25, spanGaps:true }));
+      const ctx = document.getElementById('combinedChart'); if(combinedChart) combinedChart.destroy();
+      combinedChart = new Chart(ctx,{ type:'line', data:{ labels:years, datasets: datasets.length?datasets:[{label:'No data',data:demoSeries().values}] }, options:{ responsive:true, plugins:{ legend:{ labels:{ color:'#cfefff' } }, tooltip:{ mode:'index', intersect:false } }, scales:{ x:{ ticks:{ color:'#9fb3c9' } }, y:{ ticks:{ color:'#9fb3c9' } } } } });
+    }
+
+    function renderFocus(item){
+      const name = item.name || 'Indicator'; const yrs = item.years.length? item.years : demoSeries().years; const vals = item.values.length? item.values : demoSeries().values;
+      const ctx = document.getElementById('focusChart'); if(focusChart) focusChart.destroy(); focusChart = new Chart(ctx,{ type:'bar', data:{ labels:yrs, datasets:[{ label:name,data:vals, backgroundColor:'rgba(0,212,255,0.18)', borderColor:'rgba(0,212,255,0.9)', borderWidth:1 }] }, options:{ responsive:true, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:'#9fb3c9' } }, y:{ ticks:{ color:'#9fb3c9' } } } } });
+      const recentLabels = yrs.slice(-6).reverse(); const recentVals = vals.slice(-6).reverse().map(v=> v||0);
+      const ctx2 = document.getElementById('pieChart'); if(pieChart) pieChart.destroy(); pieChart = new Chart(ctx2,{ type:'pie', data:{ labels:recentLabels, datasets:[{ data:recentVals }] }, options:{ responsive:true, plugins:{ legend:{ position:'bottom', labels:{ color:'#cfefff' } } } } });
+    }
+
+    function updateMetaBox(results){ const totals = {}; results.forEach(r=> totals[r.name] = (r.values||[]).reduce((a,b)=>a+(b||0),0)); const entries = Object.entries(totals).sort((a,b)=>b[1]-a[1]).slice(0,6); metaBox.innerHTML = '<strong>Top (total)</strong><br/>' + entries.map(e=>`${e[0]}: ${e[1] || 'N/A'}`).join('<br/>'); }
+
+    async function buildAndRender(countryISO){
+      const items = Object.entries(INDICATORS);
+      const results = [];
+      for(const [name, code] of items){
+        const raw = await fetchIndicatorForCountry(code, countryISO);
+        const norm = raw && raw.length ? normalizeSeries(raw) : demoSeries();
+        results.push({ name, code, years: norm.years, values: norm.values });
+      }
+      renderCombined(results);
+      const first = results.find(r=> r.values && r.values.length) || results[0]; renderFocus(first);
+      updateMetaBox(results);
+      window.__diseaseResults = results;
+    }
+
+    async function loadIndicatorDefinition(code){ 
+      try{ 
+        const url = `https://corsproxy.io/?https://ghoapi.azureedge.net/api/Indicator?$filter=IndicatorCode eq '${code}'`; 
+        const r = await fetch(url); 
+        if(!r.ok) return ''; 
+        const j = await r.json(); 
+        return j.value && j.value[0] && (j.value[0].IndicatorDefinition || j.value[0].IndicatorName) || ''; 
+      }catch(e){return ''; } 
+    }
+
+    async function loadAll(){
+      const iso = countrySelect.value || 'IND'; gsap.to(loadBtn,{scale:0.98,duration:0.08,yoyo:true,repeat:1}); await buildAndRender(iso);
+      indicatorSelect.innerHTML = Object.entries(INDICATORS).map(([k,v])=>`<option value="${v}">${k}</option>`).join('');
+      const nodes = Array.from(indicatorList.children);
+      for(let i=0;i<nodes.length;i++){ const code = Object.values(INDICATORS)[i]; const def = await loadIndicatorDefinition(code); if(def) nodes[i].title = def; }
+    }
+
+    loadBtn.addEventListener('click', loadAll);
+
+    populateCountries(); populateIndicators(); loadAll();
+
+    // ---------- GOOGLE MAPS IMPLEMENTATION ----------
+    let map;
+    let marker;
+
+    function initMap() {
+      const initialLocation = { lat: 22.35, lng: 78.66 };
+      map = new google.maps.Map(document.getElementById("map"), {
+        zoom: 4,
+        center: initialLocation,
+        mapId: "DEMO_MAP_ID"
+      });
+    }
+
+    function updateMap(lat, lon, countryName) {
+      if (marker) {
+        marker.setMap(null);
+      }
+      
+      const newPos = { lat: lat, lng: lon };
+      map.setCenter(newPos);
+      map.setZoom(5);
+
+      marker = new google.maps.Marker({
+        position: newPos,
+        map,
+        title: countryName,
+      });
+
+      mapInfo.textContent = `Pinned to ${countryName}`;
+    }
+
+    // Highlight button wiring
+    highlightBtn.addEventListener('click', () => {
+      const iso = countrySelect.value;
+      const centroid = CENTROIDS[iso] || { lat: 22.3511148, lon: 78.6677428 };
+      const countryName = countrySelect.options[countrySelect.selectedIndex].text;
+      updateMap(centroid.lat, centroid.lon, countryName);
+    });
+
+    // Initial load of data and UI
+    (async () => {
+      populateCountries();
+      populateIndicators();
+      await loadAll();
+    })();
+  </script>
+</body>
+</html>

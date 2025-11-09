@@ -1,0 +1,1381 @@
+/* ==========================================================
+   SmartHealth v5 — Pro Theme (≈800 lines)
+   - Floating background animations (axes/grid + blobs + waves)
+   - Glassmorphism cards, interactive buttons, modal polish
+   - Stepper transitions, list reveals, map shells
+   - Advanced dashboard layout, charts, icons, and hero section
+   - Enhanced responsiveness + reduced-motion safety
+   ========================================================== */
+
+/* ----------------------------
+   01) CSS Variables & Resets
+   ---------------------------- */
+:root {
+  /* Brand */
+  --accent1: #00d4ff;
+  --accent2: #7b61ff;
+  --accent3: #6ef6c5;
+  --accent4: #ff8cc6;
+  --success: #2ecc71;
+  --danger: #ff6b6b;
+  --warning: #ffb74d;
+  /* Base surface */
+  --bg0: #040b16;
+  --bg1: #071225;
+  --bg2: #0b1d34;
+  --bg3: #112542;
+  /* Foreground */
+  --text: #e6eef6;
+  --muted: #9aa4b2;
+  /* FX */
+  --glass: rgba(255, 255, 255, 0.04);
+  --card-bg: rgba(255, 255, 255, 0.03);
+  --shadow: 0 12px 34px rgba(2, 6, 23, 0.55);
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  /* Animation */
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --fast: 160ms;
+  --normal: 320ms;
+  --slow: 700ms;
+  --xslow: 1200ms;
+  /* Layout */
+  --max-width: 1200px;
+  --pad: 14px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  color: var(--text);
+  background: radial-gradient(1200px 800px at 70% -10%, #112542 0%, transparent 60%),
+    radial-gradient(1000px 700px at -10% 100%, #0c2441 0%, transparent 60%),
+    linear-gradient(180deg, var(--bg1), var(--bg2));
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+img,
+svg,
+canvas,
+video {
+  max-width: 100%;
+  display: block;
+}
+
+button {
+  font: inherit;
+}
+
+/* Selection */
+::selection {
+  background: rgba(0, 212, 255, .25);
+}
+
+/* ----------------------------
+   02) Background Animation Stack
+   - grid axes, waves, floating blobs
+   ---------------------------- */
+.bg-stack {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Axes/Grid: two layers with different angles/speeds */
+.bg-grid,
+.bg-grid::before,
+.bg-grid::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+}
+
+.bg-grid {
+  background:
+    /* fine grid */
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 80px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 80px);
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.05));
+  opacity: .18;
+  transform: perspective(1200px) rotateX(35deg) translateY(-8%);
+  animation: gridFloat 22s var(--ease) infinite alternate;
+}
+
+.bg-grid::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(0, 212, 255, 0.12) 0 1px, transparent 1px 120px),
+    repeating-linear-gradient(0deg, rgba(123, 97, 255, 0.12) 0 1px, transparent 1px 120px);
+  transform: rotate(7deg) translateY(4%);
+  opacity: .12;
+  animation: gridDrift 36s linear infinite;
+}
+
+.bg-grid::after {
+  background:
+    linear-gradient(to bottom, transparent, rgba(0, 0, 0, 0.35) 70%, transparent),
+    conic-gradient(from 0deg at 60% 20%, rgba(0, 212, 255, .12), rgba(123, 97, 255, .12), rgba(110, 246, 197, .12), rgba(255, 140, 198, .12), rgba(0, 212, 255, .12));
+  mix-blend-mode: screen;
+  opacity: .08;
+}
+
+@keyframes gridFloat {
+  0% {
+    transform: perspective(1200px) rotateX(35deg) translateY(-8%) translateX(0);
+  }
+  100% {
+    transform: perspective(1200px) rotateX(35deg) translateY(-2%) translateX(2%);
+  }
+}
+
+@keyframes gridDrift {
+  to {
+    transform: rotate(7deg) translateY(6%) translateX(2%);
+  }
+}
+
+/* Waves: soft layered shapes rising from bottom */
+.bg-waves {
+  position: absolute;
+  inset: 0;
+}
+
+.bg-waves::before,
+.bg-waves::after {
+  content: '';
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  bottom: -5%;
+  height: 45%;
+  border-radius: 40% 60% 0 0;
+  filter: blur(18px);
+}
+
+.bg-waves::before {
+  background: radial-gradient(1200px 400px at 10% 100%, rgba(0, 212, 255, .18), transparent 60%),
+    radial-gradient(800px 300px at 90% 100%, rgba(123, 97, 255, .18), transparent 60%);
+  animation: waveRise 18s ease-in-out infinite alternate;
+}
+
+.bg-waves::after {
+  background: radial-gradient(800px 300px at 30% 100%, rgba(110, 246, 197, .12), transparent 60%),
+    radial-gradient(900px 320px at 70% 100%, rgba(255, 140, 198, .12), transparent 60%);
+  animation: waveRise2 26s ease-in-out infinite alternate;
+}
+
+@keyframes waveRise {
+  0% {
+    transform: translateY(12%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes waveRise2 {
+  0% {
+    transform: translateY(18%);
+  }
+  100% {
+    transform: translateY(2%);
+  }
+}
+
+/* Floating Blobs */
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(24px);
+  opacity: .25;
+  mix-blend-mode: screen;
+}
+
+.blob.b1 {
+  width: 520px;
+  height: 520px;
+  top: 8%;
+  left: -8%;
+  background: radial-gradient(circle at 35% 35%, var(--accent1), transparent 60%);
+  animation: blobDrift1 28s ease-in-out infinite;
+}
+
+.blob.b2 {
+  width: 380px;
+  height: 380px;
+  bottom: 12%;
+  right: 10%;
+  background: radial-gradient(circle at 60% 40%, var(--accent2), transparent 60%);
+  animation: blobDrift2 32s ease-in-out infinite;
+}
+
+.blob.b3 {
+  width: 420px;
+  height: 420px;
+  top: 45%;
+  left: 60%;
+  background: radial-gradient(circle at 50% 50%, var(--accent3), transparent 60%);
+  animation: blobDrift3 36s ease-in-out infinite;
+}
+
+@keyframes blobDrift1 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(40px, -20px) scale(1.05);
+  }
+}
+
+@keyframes blobDrift2 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-30px, 25px) scale(0.95);
+  }
+}
+
+@keyframes blobDrift3 {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(20px, -30px) scale(1.08);
+  }
+}
+
+/* Starry specks / soft noise */
+.bg-noise {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 3px 3px;
+  opacity: .12;
+  mask-image: radial-gradient(80% 60% at 50% 40%, #000 60%, transparent 100%);
+}
+
+/* Reduced Motion Safety for the whole stack */
+@media (prefers-reduced-motion: reduce) {
+  .bg-grid,
+  .bg-grid::before,
+  .bg-waves::before,
+  .bg-waves::after,
+  .blob {
+    animation: none !important;
+  }
+}
+
+/* ----------------------------
+   03) App Shell, Hero, & Header
+   ---------------------------- */
+.app {
+  position: relative;
+  z-index: 2;
+  max-width: var(--max-width);
+  margin: 24px auto;
+  padding: var(--pad);
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #041526;
+  font-weight: 800;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .35);
+  animation: logoPulse 4s ease-in-out infinite;
+}
+
+@keyframes logoPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: .2px;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.quick-stats {
+  display: flex;
+  gap: 10px;
+}
+
+.qs {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .03);
+  transition: transform var(--normal) var(--ease), box-shadow var(--normal) var(--ease);
+}
+
+.qs:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .35);
+}
+
+.qs .num {
+  font-weight: 800;
+}
+
+/* Hero Section */
+.hero {
+  padding: 40px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .02), rgba(255, 255, 255, .01));
+  border-radius: var(--radius-xl);
+  text-align: center;
+  margin-bottom: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 70% at 50% 120%, var(--accent1), transparent);
+  mix-blend-mode: overlay;
+  opacity: .15;
+}
+
+.hero h2 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 800;
+  margin: 0;
+  letter-spacing: -1px;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  max-width: 600px;
+  margin: 12px auto 24px;
+  color: var(--muted);
+}
+
+.hero-actions {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+}
+
+/* ----------------------------
+   04) Stepper & Panels
+   ---------------------------- */
+.card.container {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .02), rgba(255, 255, 255, .01));
+  border-radius: 14px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+}
+
+.stepper {
+  margin-bottom: 12px;
+}
+
+.stepper-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--muted);
+  position: relative;
+  overflow: hidden;
+}
+
+.step-item .circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.step-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  opacity: 0;
+  transform: translateX(-10%);
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+  z-index: -1;
+  border-radius: inherit;
+}
+
+.step-item.active {
+  color: #041526;
+}
+
+.step-item.active::after {
+  opacity: 1;
+  transform: none;
+}
+
+.sep {
+  width: 28px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, .05);
+}
+
+.content {
+  display: flex;
+  gap: 14px;
+}
+
+.left-column {
+  flex: 1;
+}
+
+.right-column {
+  width: 320px;
+}
+
+.step-panel {
+  display: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity var(--normal) var(--ease), transform var(--normal) var(--ease);
+}
+
+.step-panel.active {
+  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+/* Child stagger utility */
+.stagger>* {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.step-panel.active .stagger>* {
+  animation: staggerIn .6s var(--ease) forwards;
+}
+
+.step-panel.active .stagger>*:nth-child(1) {
+  animation-delay: .04s;
+}
+
+.step-panel.active .stagger>*:nth-child(2) {
+  animation-delay: .08s;
+}
+
+.step-panel.active .stagger>*:nth-child(3) {
+  animation-delay: .12s;
+}
+
+.step-panel.active .stagger>*:nth-child(4) {
+  animation-delay: .16s;
+}
+
+.step-panel.active .stagger>*:nth-child(5) {
+  animation-delay: .2s;
+}
+
+@keyframes staggerIn {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ----------------------------
+   05) Forms & Controls
+   ---------------------------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+
+input,
+select,
+textarea {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, .06);
+  padding: 10px;
+  border-radius: 10px;
+  color: var(--text);
+  outline: none;
+  transition: border var(--fast) var(--ease), box-shadow var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent1);
+  box-shadow: 0 0 0 4px rgba(0, 212, 255, .12);
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+textarea {
+  min-height: 96px;
+  resize: vertical;
+  padding-top: 8px;
+}
+
+/* Checkbox grid */
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+}
+
+.checkbox-grid label {
+  background: rgba(255, 255, 255, .03);
+  padding: 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.checkbox-grid label:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, .35);
+}
+
+.checkbox-grid input[type="checkbox"] {
+  accent-color: var(--accent2);
+}
+
+/* Buttons */
+.btn {
+  background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  border: none;
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: #041526;
+  cursor: pointer;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .08);
+  transition: transform var(--fast) var(--ease), box-shadow var(--normal) var(--ease), filter var(--fast) var(--ease);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .38);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn.ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, .08);
+  color: var(--text);
+  box-shadow: none;
+}
+
+.btn.success {
+  background: linear-gradient(90deg, #26d07c, #18b36a);
+  color: #042014;
+}
+
+.btn.danger {
+  background: linear-gradient(90deg, #ff6b6b, #ff4a4a);
+}
+
+/* Button shine */
+.btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 30% 70%, rgba(255, 255, 255, .22) 100%);
+  transform: translateX(-100%);
+  transition: transform var(--slow) ease;
+  mix-blend-mode: overlay;
+}
+
+.btn:hover::after {
+  transform: translateX(0);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(20, 24, 36, .92);
+  color: #fff;
+  padding: 10px 14px;
+  border-radius: 12px;
+  opacity: 0;
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+  z-index: 50;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ----------------------------
+   06) Lists, Cards & Hospitals
+   ---------------------------- */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(16px);
+  padding: 12px;
+  box-shadow: var(--shadow);
+}
+
+.card.small {
+  background: rgba(255, 255, 255, .02);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+.small-head {
+  font-weight: 700;
+}
+
+/* Hospital list layout */
+.split {
+  display: flex;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.list {
+  flex: 1;
+  max-height: 420px;
+  overflow: auto;
+  padding-right: 6px;
+  scrollbar-color: rgba(255, 255, 255, .2) transparent;
+  scrollbar-width: thin;
+}
+
+.list::-webkit-scrollbar {
+  width: 10px;
+}
+
+.list::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .06));
+  border-radius: 999px;
+}
+
+/* Hospital card */
+.hospital-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, .02), rgba(255, 255, 255, .008));
+  padding: 12px;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  border-left: 4px solid var(--accent2);
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.hospital-card:hover {
+  border-left-color: var(--accent1);
+}
+
+.hospital-card h3 {
+  margin: 0;
+  color: var(--accent1);
+}
+
+.hospital-meta {
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 6px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.hospital-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.action-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: none;
+  background: rgba(255, 255, 255, .04);
+  color: var(--text);
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, .35);
+}
+
+.action-btn.call {
+  background: linear-gradient(90deg, #2ecc71, #1bb06a);
+  color: #042014;
+}
+
+/* Reveal effect when scrolling into view */
+.hospital-card {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.hospital-card.revealed {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--normal) var(--ease), transform var(--normal) var(--ease);
+}
+
+/* Tips */
+.tips {
+  background: linear-gradient(90deg, #06283d, #0a2540);
+  padding: 12px;
+  border-radius: 12px;
+  margin-top: 12px;
+  color: var(--muted);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04);
+}
+
+/* ----------------------------
+   07) Maps & Charts
+   ---------------------------- */
+.map-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.map-small {
+  height: 180px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .06);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
+}
+
+.map-large {
+  flex: 1;
+  height: 420px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .08);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, .4);
+}
+
+.chart-container {
+  position: relative;
+  height: 250px;
+  margin-top: 10px;
+}
+
+.chart-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.chart-info h4 {
+  margin: 0;
+  font-size: 16px;
+}
+
+/* ----------------------------
+   08) Dashboard Layout
+   ---------------------------- */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  margin-top: 24px;
+}
+
+.dashboard-grid .card {
+  padding: 16px;
+}
+
+.metric-card {
+  text-align: center;
+}
+
+.metric-card .num {
+  font-size: 2.5rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.metric-card .label {
+  margin-bottom: 0;
+}
+
+.metric-card.accented {
+  background: linear-gradient(135deg, rgba(0, 212, 255, 0.05), rgba(123, 97, 255, 0.05));
+  border: 1px solid rgba(255, 255, 255, .05);
+}
+
+.timeline {
+  margin-top: 20px;
+  position: relative;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 14px;
+  width: 2px;
+  background: rgba(255, 255, 255, .1);
+}
+
+.timeline-item {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  position: relative;
+}
+
+.timeline-item::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent1);
+  position: absolute;
+  left: 10px;
+  top: 6px;
+  z-index: 1;
+  box-shadow: 0 0 0 4px var(--bg1);
+}
+
+.timeline-item h5 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.timeline-item .meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ----------------------------
+   09) Modal
+   ---------------------------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, .6);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.modal.show {
+  display: flex;
+}
+
+.modal-panel {
+  background: linear-gradient(180deg, #071525, #081726);
+  padding: 18px;
+  border-radius: 16px;
+  min-width: 320px;
+  max-width: 760px;
+  color: var(--text);
+  position: relative;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .45);
+  transform: translateY(8px) scale(.98);
+  opacity: 0;
+  animation: modalIn .44s var(--ease) forwards;
+}
+
+@keyframes modalIn {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.modal-close {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.modal-close:hover {
+  transform: rotate(8deg);
+  color: #fff;
+}
+
+/* ----------------------------
+   10) Icons & SVG
+   ---------------------------- */
+.icon {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  vertical-align: middle;
+  fill: currentColor;
+}
+
+.icon-small {
+  width: 18px;
+  height: 18px;
+}
+
+.icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, .04);
+  border: none;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+.icon-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, .3);
+}
+
+/* ----------------------------
+   11) Footer
+   ---------------------------- */
+.footer {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 24px;
+  padding-bottom: 12px;
+  color: var(--muted);
+}
+
+.footer-links a {
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--fast);
+}
+
+.footer-links a:hover {
+  color: var(--accent1);
+}
+
+/* ----------------------------
+   12) Micro-interactions & Utility
+   ---------------------------- */
+.press {
+  transition: transform var(--fast) var(--ease);
+}
+
+.press:active {
+  transform: translateY(1px);
+}
+
+/* Badge, pill, and kbd */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+}
+
+.kbd {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .08);
+}
+
+.badge.success {
+  background-color: rgba(46, 204, 113, .1);
+  color: var(--success);
+}
+
+.badge.danger {
+  background-color: rgba(255, 107, 107, .1);
+  color: var(--danger);
+}
+
+.badge.warning {
+  background-color: rgba(255, 183, 77, .1);
+  color: var(--warning);
+}
+
+/* Shimmer & 3D hover effects */
+.card.hover3d {
+  transform-style: preserve-3d;
+  perspective: 800px;
+  transition: transform var(--normal) var(--ease);
+}
+
+.card.hover3d:hover {
+  transform: rotateX(2deg) rotateY(-2deg);
+}
+
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 255, 255, .08) 45%, transparent 100%);
+  transform: translateX(-100%);
+}
+
+.shimmer:hover::before {
+  animation: shimmer 1.2s ease;
+}
+
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* ----------------------------
+   13) Utility classes
+   ---------------------------- */
+.mt-sm {
+  margin-top: 8px;
+}
+
+.mt {
+  margin-top: 12px;
+}
+
+.mt-lg {
+  margin-top: 20px;
+}
+
+.mb-lg {
+  margin-bottom: 20px;
+}
+
+.p-lg {
+  padding: 20px;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.inline {
+  display: inline-block;
+  margin-right: 10px;
+}
+
+.center {
+  display: grid;
+  place-items: center;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.flex {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.flex-col {
+  flex-direction: column;
+}
+
+.flex-between {
+  justify-content: space-between;
+}
+
+/* ----------------------------
+   14) Responsive Tweaks
+   ---------------------------- */
+@media (max-width: 1200px) {
+  .app {
+    padding: 10px;
+  }
+}
+
+@media (max-width: 980px) {
+  .content {
+    flex-direction: column;
+  }
+  .right-column {
+    width: 100%;
+  }
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .split {
+    flex-direction: column;
+  }
+  .map-large {
+    height: 320px;
+  }
+  .topbar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .logo {
+    width: 48px;
+    height: 48px;
+  }
+  .title h1 {
+    font-size: 18px;
+  }
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+  .hero {
+    padding: 24px;
+  }
+  .hero-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .checkbox-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ----------------------------
+   15) Reduced Motion (global)
+   ---------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* End of SmartHealth v5 Pro Theme */ 
+/* Select styling for dark mode */
+.select-wrapper {
+    position: relative;
+}
+.select-wrapper::after {
+    content: '\f078';
+    font-family: 'Font Awesome 5 Free';
+    font-weight: 900;
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted-text);
+    pointer-events: none;
+}
+.input-group select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-image: none;
+}
+/* Fix for select text color in Safari/Chrome */
+.input option {
+    color: #000;
+    background-color: #fff;
+}/* Styling for the dropdowns (select elements) */
+#inputGender,
+#countryCode {
+    background-color: #000;
+    color: #fff;
+    border: 1px solid #333; /* Optional: adds a dark border */
+}
+
+/* Optional: Styling for the options inside the dropdown */
+#inputGender option,
+#countryCode option {
+    background-color: #000;
+    color: #fff;
+}/* Styling for the multi-select dropdown */
+#symptomSelect {
+    width: 100%;
+    height: 150px; /* Adjust height to show more options */
+    background-color: #000;
+    color: #fff;
+    border: 1px solid #555;
+    padding: 10px;
+    border-radius: 5px;
+    font-size: 1rem;
+    overflow-y: auto; /* Adds a scrollbar if there are many options */
+}
+
+/* Styling for the options inside the multi-select dropdown */
+#symptomSelect option {
+    background-color: #000;
+    color: #fff;
+    padding: 8px 10px;
+    margin: 2px 0;
+    transition: background-color 0.2s;
+}
+
+/* Hover and selected state for options */
+#symptomSelect option:hover,
+#symptomSelect option:checked {
+    background-color: #333;
+}
+
+/* Styling for the display area of selected tags */
+.selected-tags {
+    margin-top: 15px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 20px;
+}
+
+/* Styling for individual selected tag items */
+.tag-item {
+    background-color: #007bff;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 0.9rem;
+}

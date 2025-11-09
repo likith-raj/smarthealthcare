@@ -1,0 +1,825 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Overview — Smart Healthcare (Live)</title>
+
+  <!-- Fonts / Icons / Chart.js -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/countup.js/2.0.7/countUp.umd.js"></script>
+
+  <style>
+    /* --------------------------
+       Theme tokens & reset
+       -------------------------- */
+    :root{
+      --bg:#071428;
+      --card:#0b1d2a;
+      --card-2:#0f2a35;
+      --muted:#9fb3c9;
+      --accent:#00d4ff;
+      --accent2:#7b61ff;
+      --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+      --radius:14px;
+      --success:#22c55e;
+      --danger:#ff5c7c;
+      --glass-border: rgba(255,255,255,0.04);
+      --text:#e9f6ff;
+      --mono: 'Inter', system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue";
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:var(--mono);
+      background:var(--bg);
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow-y:auto;
+    }
+
+    /* --------------------------
+       Floating particles canvas
+       -------------------------- */
+    #space-bg{
+      position:fixed; inset:0; z-index:0; pointer-events:none; opacity:0.75;
+    }
+
+    /* --------------------------
+       Container & topbar
+       -------------------------- */
+    .wrap{
+      position:relative;
+      max-width:1320px;
+      margin:18px auto;
+      padding:18px;
+      z-index:1;
+    }
+
+    .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:18px;
+    }
+
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .logo{
+      width:48px; height:48px;
+      border-radius:12px;
+      background: linear-gradient(90deg,var(--accent),var(--accent2));
+      display:flex; align-items:center; justify-content:center;
+      font-weight:900; color:#02222b;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    }
+    .brand h1{
+      margin:0; font-size:18px; letter-spacing:0.2px;
+    }
+    .brand p{margin:0;font-size:12px;color:var(--muted)}
+
+    .top-actions{
+      display:flex; align-items:center; gap:10px;
+    }
+
+    .search{
+      display:flex; align-items:center; gap:8px;
+      background:var(--card); padding:8px 10px; border-radius:10px;
+      border:1px solid var(--glass-border);
+    }
+    .search input{
+      background:transparent; border:0; outline:0; color:var(--text); font-size:14px;
+    }
+
+    .icon-btn{
+      background:var(--card);
+      border:1px solid var(--glass-border);
+      padding:10px; border-radius:10px; cursor:pointer;
+      display:inline-flex; align-items:center; justify-content:center;
+    }
+    .icon-btn .badge{
+      position:relative; left:-8px; top:-12px;
+      background:var(--danger); color:white; border-radius:8px; padding:2px 6px; font-size:11px;
+    }
+
+    /* --------------------------
+       Layout: map + side + content
+       -------------------------- */
+    .layout{
+      display:grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap:18px;
+      margin-bottom:18px;
+    }
+
+    .map-panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card-2);
+      padding:14px;
+      border-radius:12px;
+      border:1px solid var(--glass-border);
+      box-shadow: 0 8px 22px rgba(4,6,12,0.45);
+      min-height:520px;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+
+    #map {
+      width:100%;
+      height:420px;
+      border-radius:10px;
+      border:1px solid rgba(255,255,255,0.02);
+      overflow:hidden;
+    }
+
+    .hospitals-list{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card-2);
+      padding:14px;
+      border-radius:12px;
+      border:1px solid var(--glass-border);
+      box-shadow: 0 8px 22px rgba(4,6,12,0.35);
+      max-height:520px;
+      overflow:auto;
+    }
+
+    .hospital-card {
+      background: rgba(255,255,255,0.02);
+      padding:12px;
+      border-radius:10px;
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      align-items:center;
+      margin-bottom:12px;
+      border:1px solid rgba(255,255,255,0.03);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .hospital-card:hover{ transform: translateY(-6px); box-shadow: 0 12px 26px rgba(0,0,0,0.45); }
+
+    .hospital-info h4{ margin:0 0 6px 0; font-size:15px; }
+    .hospital-info p{ margin:0; color:var(--muted); font-size:13px; }
+
+    .book-ambulance {
+      background: linear-gradient(90deg,var(--accent),var(--accent2));
+      border:0; color:#02222b; padding:9px 12px; border-radius:10px; cursor:pointer;
+      font-weight:700;
+    }
+    .book-ambulance[disabled]{ opacity:0.6; cursor:default; }
+
+    /* --------------------------
+       Lower content: KPIs + Charts
+       -------------------------- */
+    .kpi-grid{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:14px;
+      margin-bottom:14px;
+    }
+    .kpi {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card);
+      padding:14px; border-radius:12px; border:1px solid var(--glass-border); text-align:left;
+    }
+    .kpi .title { color:var(--muted); font-size:13px; margin-bottom:8px; font-weight:700 }
+    .kpi .value { font-size:26px; font-weight:800 }
+    .kpi small { color:var(--muted); display:block; margin-top:6px }
+
+    .charts-grid{
+      display:grid;
+      grid-template-columns: 2fr 1fr;
+      gap:14px;
+      margin-bottom:18px;
+    }
+
+    .chart-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card-2);
+      padding:14px; border-radius:12px; border:1px solid var(--glass-border);
+    }
+
+    .table-card{
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent), var(--card-2);
+      padding:14px; border-radius:12px; border:1px solid var(--glass-border);
+    }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+      color: #cfe9ff;
+    }
+    th, td { padding:10px; text-align:left; font-size:14px; }
+    thead th { color:var(--muted); font-weight:700; font-size:13px; }
+    tbody tr { border-top:1px solid rgba(255,255,255,0.02); }
+    .pill { padding:6px 10px; border-radius:999px; font-weight:700; font-size:12px; display:inline-block; }
+    .pill.good { color:var(--success); background: rgba(34,197,94,0.06); border:1px solid rgba(34,197,94,0.06) }
+    .pill.warn { color:#f59e0b; background: rgba(245,158,11,0.06); border:1px solid rgba(245,158,11,0.04) }
+    .pill.danger { color:var(--danger); background: rgba(255,92,124,0.06); border:1px solid rgba(255,92,124,0.04) }
+
+    /* controls */
+    .controls { display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+    .select, .btn { padding:8px 12px; border-radius:10px; background:var(--card); border:1px solid var(--glass-border); color:var(--text); cursor:pointer; }
+
+    /* responsive */
+    @media (max-width:1100px){
+      .layout{ grid-template-columns: 1fr; }
+      .charts-grid{ grid-template-columns: 1fr; }
+      .kpi-grid{ grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width:640px){
+      .kpi-grid{ grid-template-columns: 1fr; }
+      .topbar{ flex-direction:column; align-items:stretch; gap:10px; }
+    }
+
+    /* fade animations */
+    .fade-in{ opacity:0; transform: translateY(12px); animation: fadeUp .7s forwards; }
+    .fade-in.delay-1{ animation-delay: .08s }
+    .fade-in.delay-2{ animation-delay: .18s }
+    .fade-in.delay-3{ animation-delay: .28s }
+    .fade-in.delay-4{ animation-delay: .38s }
+    @keyframes fadeUp{ to { opacity:1; transform: translateY(0);} }
+  </style>
+</head>
+<body>
+  <!-- Floating background canvas (particles) -->
+  <canvas id="space-bg"></canvas>
+
+  <div class="wrap">
+    <!-- Topbar -->
+    <div class="topbar fade-in">
+      <div class="brand">
+        <div class="logo">AI</div>
+        <div>
+          <h1>Smart Healthcare</h1>
+          <p>Live Overview · Map & Insights</p>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="search">
+          <i class="fa fa-magnifying-glass" style="color:var(--muted)"></i>
+          <input placeholder="Search patients, reports, hospitals..." id="globalSearch" />
+        </div>
+
+        <div class="icon-btn" id="themeToggle" title="Toggle theme">
+          <i class="fa fa-moon"></i>
+        </div>
+
+        <div class="icon-btn" title="Notifications">
+          <i class="fa fa-bell"></i>
+          <span class="badge">3</span>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="text-align:right; font-size:13px; color:var(--muted)">
+            <div>Signed in as</div>
+            <div style="font-weight:700">Dr. Sunny</div>
+          </div>
+          <div style="width:44px; height:44px; border-radius:10px; background:linear-gradient(90deg,var(--accent),var(--accent2)); display:flex; align-items:center; justify-content:center; color:#02222b; font-weight:800">DS</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layout: Map (left) + Hospitals (right) -->
+    <div class="layout">
+      <div class="map-panel fade-in delay-1">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="margin:0;color:var(--accent)">Live Map — Nearby Hospitals</h3>
+            <div style="font-size:13px;color:var(--muted)">Move the map or use geolocation to center.</div>
+          </div>
+
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select id="radiusSelect" class="select" title="Filter by distance">
+              <option value="5">Within 5 km</option>
+              <option value="10" selected>Within 10 km</option>
+              <option value="25">Within 25 km</option>
+              <option value="100">All</option>
+            </select>
+            <button id="locateBtn" class="btn">Use My Location</button>
+          </div>
+        </div>
+
+        <div id="map"></div>
+        <div style="display:flex; gap:10px; margin-top:8px; align-items:center;">
+          <div class="legend-chip"><span class="legend-dot" style="background:#00d4ff"></span> You</div>
+          <div class="legend-chip"><span class="legend-dot" style="background:#ff7ab6"></span> Hospital</div>
+          <div class="legend-chip"><span class="legend-dot" style="background:#ef4444"></span> Ambulance route</div>
+        </div>
+      </div>
+
+      <div class="hospitals-list fade-in delay-2">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <h3 style="margin:0;color:var(--accent)">Hospitals Nearby</h3>
+            <div style="font-size:13px;color:var(--muted)">Sorted by distance</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button class="btn" id="refreshList"><i class="fa fa-sync"></i></button>
+            <button class="btn ghost" id="exportHosp">Export</button>
+          </div>
+        </div>
+
+        <div id="hospital-list">
+          <div style="text-align:center; color:var(--muted)"><i class="fa fa-spinner fa-spin"></i> Loading hospitals...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid fade-in delay-3">
+      <div class="kpi">
+        <div class="title">Total Hospitals</div>
+        <div class="value" id="kHosp">0</div>
+        <small>Nationwide coverage</small>
+      </div>
+      <div class="kpi">
+        <div class="title">Active Doctors</div>
+        <div class="value" id="kDocs">0</div>
+        <small>Across departments</small>
+      </div>
+      <div class="kpi">
+        <div class="title">Appointments (week)</div>
+        <div class="value" id="kAppt">0</div>
+        <small>Scheduled</small>
+      </div>
+      <div class="kpi">
+        <div class="title">Emergency Cases (24h)</div>
+        <div class="value" id="kER">0</div>
+        <small>Active</small>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-grid">
+      <div class="chart-card fade-in delay-4">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;color:var(--accent)">Patients by Department</h3>
+          <div style="color:var(--muted); font-size:13px">Realtime snapshot</div>
+        </div>
+        <canvas id="deptChart" style="height:320px; margin-top:12px;"></canvas>
+      </div>
+
+      <div class="chart-card fade-in delay-4">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="margin:0;color:var(--accent)">Patient Age Groups</h3>
+          <div style="color:var(--muted); font-size:13px">Distribution</div>
+        </div>
+        <canvas id="ageChart" style="height:320px; margin-top:12px;"></canvas>
+      </div>
+    </div>
+
+    <!-- Table & Insights -->
+    <div style="display:grid; grid-template-columns: 2fr 1fr; gap:14px;">
+      <div class="table-card fade-in">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;color:var(--accent)">Recent Submissions</h3>
+          <div style="display:flex; gap:8px;">
+            <select id="filterRisk" class="select">
+              <option value="all">All risks</option>
+              <option value="Low">Low</option>
+              <option value="Medium">Medium</option>
+              <option value="High">High</option>
+            </select>
+            <button class="btn" id="downloadCSV">CSV</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Patient</th><th>Age</th><th>Condition</th><th>Risk</th><th>Date</th><th>Action</th></tr>
+          </thead>
+          <tbody id="recentBody">
+            <!-- populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <div class="chart-card fade-in">
+        <h3 style="margin:0;color:var(--accent)">Quick Insights</h3>
+        <div style="margin-top:12px; color:var(--muted); line-height:1.5;">
+          <p>• Registrations: <strong id="insReg">+12%</strong> vs last week</p>
+          <p>• Critical alerts: <strong id="insCrit">5</strong></p>
+          <p>• Model accuracy: <strong id="insAcc">94.2%</strong></p>
+        </div>
+
+        <div style="margin-top:14px;">
+          <button class="btn" id="assignBtn">Assign Review</button>
+          <button class="btn ghost" id="resolveBtn">Mark Resolved</button>
+        </div>
+      </div>
+    </div>
+
+    <footer style="margin-top:18px; text-align:center; color:var(--muted); font-size:13px;">
+      © 2025 Smart Healthcare · Live overview · Data demo
+    </footer>
+  </div>
+
+  <!-- --------------------------
+       Scripts: map + data + charts + UI
+       -------------------------- -->
+  <script>
+    // --------------------------
+    // SAMPLE Data (replace with real APIs)
+    // --------------------------
+    const hospitalsData = [
+      { name: "Apollo Hospitals", location: { lat: 13.0645, lng: 80.2526 }, rating: 4.5, address: "Greams Road, Chennai" },
+      { name: "Fortis Malar Hospital", location: { lat: 13.0118, lng: 80.2458 }, rating: 4.0, address: "Gandhi Nagar, Adyar" },
+      { name: "Global Hospital", location: { lat: 12.9158, lng: 80.2227 }, rating: 3.5, address: "Perumbakkam, Chennai" },
+      { name: "Miot International", location: { lat: 13.0245, lng: 80.1982 }, rating: 4.8, address: "Manapakkam, Chennai" },
+      { name: "Sri Ramachandra Hospital", location: { lat: 13.0536, lng: 80.1348 }, rating: 4.2, address: "Porur, Chennai" },
+      { name: "Kauvery Hospital", location: { lat: 13.0485, lng: 80.2521 }, rating: 4.1, address: "Alwarpet, Chennai" }
+    ];
+
+    const SAMPLE = {
+      kpis: { hospitals: 320, doctors: 12540, appts: 8932, er: 128 },
+      dept: { labels:['Cardiology','Neurology','Oncology','Orthopedics','Pediatrics','General'], vals:[320,210,180,240,300,150] },
+      ages: { labels:['0-18','19-35','36-50','51-65','65+'], vals:[12000,34000,28000,21000,8400] },
+      recent: [
+        {name:'John D', age:64, cond:'Hypertension', risk:'Low', date:'2025-08-18'},
+        {name:'Meera S', age:52, cond:'Diabetes', risk:'Medium', date:'2025-08-18'},
+        {name:'Rahul K', age:37, cond:'Flu', risk:'Low', date:'2025-08-17'},
+        {name:'Anita P', age:73, cond:'COPD', risk:'High', date:'2025-08-17'},
+        {name:'Suresh M', age:45, cond:'Covid', risk:'Medium', date:'2025-08-16'}
+      ],
+      insights: { reg:'+12%', crit:5, acc:'94.2%' }
+    };
+
+    // --------------------------
+    // KPIs
+    // --------------------------
+    function populateKPIs(){
+      new countUp.CountUp('kHosp', SAMPLE.kpis.hospitals).start();
+      new countUp.CountUp('kDocs', SAMPLE.kpis.doctors).start();
+      new countUp.CountUp('kAppt', SAMPLE.kpis.appts).start();
+      new countUp.CountUp('kER', SAMPLE.kpis.er).start();
+
+      document.getElementById('insReg').innerText = SAMPLE.insights.reg;
+      document.getElementById('insCrit').innerText = SAMPLE.insights.crit;
+      document.getElementById('insAcc').innerText = SAMPLE.insights.acc;
+    }
+
+    // --------------------------
+    // Charts
+    // --------------------------
+    let deptChart, ageChart;
+    function makeDeptChart(){
+      const ctx = document.getElementById('deptChart').getContext('2d');
+      deptChart = new Chart(ctx, {
+        type:'bar',
+        data:{
+          labels:SAMPLE.dept.labels,
+          datasets:[{ label:'Patients', data:SAMPLE.dept.vals, backgroundColor: ['#00d4ff','#7b61ff','#6ef08a','#ffd86b','#ff7ab6','#9ec1ff'] }]
+        },
+        options:{
+          responsive:true,
+          plugins:{ legend:{ display:false }, tooltip:{ mode:'index' } },
+          scales:{ x:{ ticks:{ color:'#cfe9ff' } }, y:{ ticks:{ color:'#cfe9ff' }, beginAtZero:true } }
+        }
+      });
+    }
+
+    function makeAgeChart(){
+      const ctx = document.getElementById('ageChart').getContext('2d');
+      ageChart = new Chart(ctx, {
+        type:'doughnut',
+        data:{ labels:SAMPLE.ages.labels, datasets:[{ data:SAMPLE.ages.vals, backgroundColor:['#00d4ff','#6ee7b7','#ffd86b','#fb7185','#a78bfa'] }] },
+        options:{ responsive:true, plugins:{ legend:{ position:'right', labels:{ color:'#cfe9ff' } } } }
+      });
+    }
+
+    // --------------------------
+    // Recent table
+    // --------------------------
+    function populateRecent(filter='all'){
+      const tbody = document.getElementById('recentBody');
+      tbody.innerHTML = '';
+      SAMPLE.recent.filter(r => filter === 'all' ? true : r.risk === filter).forEach(r=>{
+        const tr = document.createElement('tr');
+        const cls = r.risk === 'High' ? 'danger' : r.risk === 'Medium' ? 'warn' : 'good';
+        tr.innerHTML = `
+          <td>${r.name}</td>
+          <td>${r.age}</td>
+          <td>${r.cond}</td>
+          <td><span class="pill ${cls}">${r.risk}</span></td>
+          <td>${r.date}</td>
+          <td><button class="btn" onclick="view('${r.name}')">View</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    function view(name){ alert('Open record for ' + name + ' (demo)'); }
+
+    // --------------------------
+    // CSV export (simple)
+    // --------------------------
+    document.getElementById('downloadCSV').addEventListener('click', ()=>{
+      const rows = [['Patient','Age','Condition','Risk','Date'], ...SAMPLE.recent.map(r=>[r.name,r.age,r.cond,r.risk,r.date])];
+      const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'recent_submissions.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // --------------------------
+    // Map integration (Google Maps)
+    // --------------------------
+    let map, userLocation = null, userMarker = null;
+    let markers = [];
+    let ambulancePolyline = null;
+    const hospitalListEl = document.getElementById('hospital-list');
+    const radiusSelect = document.getElementById('radiusSelect');
+
+    // helper: haversine distance
+    function distanceKm(a,b){ // {lat,lng}
+      const R = 6371;
+      const dLat = (b.lat - a.lat) * Math.PI / 180;
+      const dLon = (b.lng - a.lng) * Math.PI / 180;
+      const lat1 = a.lat * Math.PI / 180;
+      const lat2 = b.lat * Math.PI / 180;
+      const aa = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1)*Math.cos(lat2)*Math.sin(dLon/2)*Math.sin(dLon/2);
+      const cc = 2 * Math.atan2(Math.sqrt(aa), Math.sqrt(1-aa));
+      return R * cc;
+    }
+
+    // Called by Google Maps callback
+    function initMap(){
+      // default center (Chennai)
+      const defaultCenter = { lat:13.0827, lng:80.2707 };
+
+      map = new google.maps.Map(document.getElementById('map'), {
+        zoom: 12,
+        center: defaultCenter,
+        mapTypeControl: false,
+        streetViewControl: false
+      });
+
+      // try geolocation
+      if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(pos=>{
+          userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          map.setCenter(userLocation);
+          map.setZoom(14);
+          addUserMarker();
+          refreshHospitalMarkers();
+        }, err => {
+          console.warn('geolocation failed, using default', err);
+          userLocation = defaultCenter;
+          refreshHospitalMarkers();
+        });
+      } else {
+        userLocation = defaultCenter;
+        refreshHospitalMarkers();
+      }
+
+      // map idle -> refresh markers within radius
+      map.addListener('idle', () => refreshHospitalMarkers());
+    }
+
+    function addUserMarker(){
+      if(userMarker) userMarker.setMap(null);
+      userMarker = new google.maps.Marker({
+        position: userLocation,
+        map,
+        title: 'You are here',
+        icon: { path: google.maps.SymbolPath.CIRCLE, scale:8, fillColor:'#00d4ff', fillOpacity:1, strokeColor:'#fff', strokeWeight:2 }
+      });
+    }
+
+    function clearMarkers(){
+      markers.forEach(m => m.setMap(null));
+      markers = [];
+    }
+
+    function refreshHospitalMarkers(){
+      clearMarkers();
+      hospitalListEl.innerHTML = '';
+      if(!userLocation) userLocation = map.getCenter().toJSON();
+
+      const radiusKm = Number(radiusSelect.value);
+
+      // compute distances and filter
+      const enriched = hospitalsData.map(h => ({ ...h, distance: distanceKm(userLocation, h.location) }));
+      enriched.sort((a,b) => a.distance - b.distance);
+      const filtered = enriched.filter(h => h.distance <= (radiusKm===100?99999:radiusKm));
+
+      // create markers
+      filtered.forEach(h=>{
+        const marker = new google.maps.Marker({
+          position: h.location,
+          map,
+          title: h.name,
+          icon: { url: 'https://maps.google.com/mapfiles/ms/icons/hospitals.png' }
+        });
+        markers.push(marker);
+
+        const card = document.createElement('div');
+        card.className = 'hospital-card';
+        card.innerHTML = `
+          <div class="hospital-info">
+            <h4>${h.name}</h4>
+            <p>${h.address} • ${h.distance.toFixed(2)} km</p>
+            <p style="color:gold; margin-top:6px;">${'★'.repeat(Math.floor(h.rating))}${h.rating%1 ? '½' : ''} · ${h.rating.toFixed(1)}</p>
+          </div>
+          <div>
+            <button class="book-ambulance" data-lat="${h.location.lat}" data-lng="${h.location.lng}">Book Ambulance</button>
+          </div>
+        `;
+        hospitalListEl.appendChild(card);
+      });
+
+      // attach ambulance handlers
+      document.querySelectorAll('.book-ambulance').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          const lat = Number(e.currentTarget.dataset.lat);
+          const lng = Number(e.currentTarget.dataset.lng);
+          bookAmbulance({ lat, lng }, e.currentTarget);
+        });
+      });
+
+      // update KPI for hospitals shown
+      document.getElementById('kHosp').innerText = filtered.length;
+    }
+
+    function bookAmbulance(hospitalLoc, buttonEl){
+      // remove previous polyline
+      if(ambulancePolyline) ambulancePolyline.setMap(null);
+
+      if(!userLocation){
+        alert('User location unknown. Please click "Use My Location" first.');
+        return;
+      }
+
+      // create polyline from hospital -> user
+      ambulancePolyline = new google.maps.Polyline({
+        path: [ hospitalLoc, userLocation ],
+        geodesic:true,
+        strokeColor:'#ef4444',
+        strokeOpacity:1.0,
+        strokeWeight:4,
+        map
+      });
+
+      // marker for ambulance (simulate)
+      const ambMarker = new google.maps.Marker({
+        position: hospitalLoc,
+        map,
+        title:'Ambulance dispatched',
+        icon: { path: google.maps.SymbolPath.BACKWARD_CLOSED_ARROW, scale:5, fillColor:'#ef4444', fillOpacity:1, strokeWeight:1, strokeColor:'#fff' }
+      });
+
+      buttonEl.innerText = 'Ambulance Booked!';
+      buttonEl.disabled = true;
+    }
+
+    // locate button to use geolocation
+    document.getElementById('locateBtn').addEventListener('click', ()=>{
+      if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(pos=>{
+          userLocation = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+          addUserMarker();
+          map.setCenter(userLocation);
+          map.setZoom(14);
+          refreshHospitalMarkers();
+        }, (err)=>{
+          alert('Unable to get location: ' + err.message);
+        });
+      } else alert('Geolocation not supported by browser.');
+    });
+
+    document.getElementById('radiusSelect').addEventListener('change', ()=> refreshHospitalMarkers());
+    document.getElementById('refreshList').addEventListener('click', ()=> refreshHospitalMarkers());
+    document.getElementById('exportHosp').addEventListener('click', ()=>{
+      // simple export of current list as CSV
+      const rows = [['Name','Address','Distance (km)','Rating']];
+      const rowsHtml = Array.from(document.querySelectorAll('.hospital-card')).map(card=>{
+        const name = card.querySelector('.hospital-info h4').innerText;
+        const p = card.querySelectorAll('.hospital-info p')[0].innerText;
+        // p contains address • X km
+        const [addr, dist] = p.split('•').map(s => s.trim());
+        const rating = card.querySelectorAll('.hospital-info p')[1].innerText.trim();
+        return [name, addr, dist.replace(' km',''), rating];
+      });
+      rows.push(...rowsHtml);
+      const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'hospitals.csv'; a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // --------------------------
+    // Floating particle canvas (same aesthetic as before)
+    // --------------------------
+    (function(){
+      const canvas = document.getElementById('space-bg');
+      const ctx = canvas.getContext('2d');
+      let W = canvas.width = innerWidth;
+      let H = canvas.height = innerHeight;
+      window.addEventListener('resize', ()=>{ W = canvas.width = innerWidth; H = canvas.height = innerHeight; });
+
+      const COLORS = ['#00d4ff','#7b61ff','#6ef08a','#ffc400','#ff5c7c','#1c304a'];
+      const PARTICLES = [];
+      for(let i=0;i<26;i++){
+        PARTICLES.push({
+          x: Math.random()*W,
+          y: Math.random()*H,
+          r: 30 + Math.random()*60,
+          dx: (Math.random()-0.5)*0.7,
+          dy: (Math.random()-0.5)*0.7,
+          color: COLORS[Math.floor(Math.random()*COLORS.length)],
+          a: 0.06 + Math.random()*0.18
+        });
+      }
+
+      function draw(){
+        ctx.clearRect(0,0,W,H);
+        for(const p of PARTICLES){
+          ctx.save();
+          ctx.globalAlpha = p.a;
+          ctx.beginPath();
+          ctx.fillStyle = p.color;
+          ctx.shadowColor = p.color;
+          ctx.shadowBlur = 40;
+          ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+          ctx.fill();
+          ctx.restore();
+
+          p.x += p.dx; p.y += p.dy;
+          if(p.x < -p.r) p.x = W + p.r;
+          if(p.x > W + p.r) p.x = -p.r;
+          if(p.y < -p.r) p.y = H + p.r;
+          if(p.y > H + p.r) p.y = -p.r;
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    })();
+
+    // --------------------------
+    // Theme toggle
+    // --------------------------
+    document.getElementById('themeToggle').addEventListener('click', ()=>{
+      document.body.classList.toggle('light-mode');
+      if(document.body.classList.contains('light-mode')){
+        document.documentElement.style.setProperty('--bg', '#f7f9fc');
+        document.documentElement.style.setProperty('--card', '#ffffff');
+        document.documentElement.style.setProperty('--card-2', '#ffffff');
+        document.documentElement.style.setProperty('--text', '#0b1d2a');
+        document.documentElement.style.setProperty('--muted', '#475569');
+      } else {
+        document.documentElement.style.setProperty('--bg', '#071428');
+        document.documentElement.style.setProperty('--card', '#0b1d2a');
+        document.documentElement.style.setProperty('--card-2', '#0f2a35');
+        document.documentElement.style.setProperty('--text', '#e9f6ff');
+        document.documentElement.style.setProperty('--muted', '#9fb3c9');
+      }
+    });
+
+    // --------------------------
+    // Search filter for table
+    // --------------------------
+    document.getElementById('globalSearch').addEventListener('input', (e)=>{
+      const q = e.target.value.toLowerCase();
+      // filter recent table
+      document.querySelectorAll('#recentBody tr').forEach(tr=>{
+        tr.style.display = tr.innerText.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+
+    // filter risk select
+    document.getElementById('filterRisk').addEventListener('change', (e)=>{
+      populateRecent(e.target.value);
+    });
+
+    // quick actions
+    document.getElementById('assignBtn').addEventListener('click', ()=> alert('Assign review - demo'));
+    document.getElementById('resolveBtn').addEventListener('click', ()=> alert('Marked resolved - demo'));
+
+    // --------------------------
+    // Init UI
+    // --------------------------
+    function initUI(){
+      populateKPIs();
+      makeDeptChart();
+      makeAgeChart();
+      populateRecent();
+    }
+
+    window.addEventListener('load', initUI);
+
+    // --------------------------
+    // Google Maps loader with callback name initMap
+    // --------------------------
+    // NOTE: The API key below is taken from your earlier snippet.
+    // If you want to replace it, change the key parameter in the script tag below.
+  </script>
+
+  <!-- Load Google Maps API (replace key if needed). It calls initMap() defined above -->
+  <script async defer src="https://maps.googleapis.com/maps/api/js?key=AIzaSyDsQGLucplb8KBup7f-W8FjIEWbU77DUQQ&callback=initMap"></script>
+</body>
+</html>

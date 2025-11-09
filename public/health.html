@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Smart Health — Advanced Demo</title>
+
+    <link rel="stylesheet" href="/style1.css">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <canvas id="bgParticles" class="bg-canvas" aria-hidden="true"></canvas>
+    <canvas id="bgWaves" class="bg-canvas" aria-hidden="true"
+    ></canvas>
+
+    <div class="app">
+        <header class="topbar">
+            <div class="brand">
+                <div class="logo">SH</div>
+                <div class="title">
+                    <h1>Smart Health</h1>
+                    <p class="subtitle">Realtime checks • Nearby hospitals • Demo UI</p>
+                </div>
+            </div>
+
+            <div class="top-actions">
+                <div class="quick-stats">
+                    <div class="qs">
+                        <div class="num" id="statChecks">0</div>
+                        <div class="label">Checks</div>
+                    </div>
+                    <div class="qs">
+                        <div class="num" id="statHosp">0</div>
+                        <div class="label">Hospitals</div>
+                    </div>
+                </div>
+                <div class="header-buttons">
+                    <button id="btnReset" class="btn ghost">Reset</button>
+                </div>
+            </div>
+        </header>
+
+        <main class="card container">
+            <nav class="stepper" aria-label="Progress">
+                <div class="stepper-track">
+                    <div class="step-item active" data-step="1">
+                        <div class="circle">1</div>
+                        <div class="txt">User</div>
+                    </div>
+                    <div class="sep"></div>
+                    <div class="step-item" data-step="2">
+                        <div class="circle">2</div>
+                        <div class="txt">Issues</div>
+                    </div>
+                    <div class="sep"></div>
+                    <div class="step-item" data-step="3">
+                        <div class="circle">3</div>
+                        <div class="txt">Location</div>
+                    </div>
+                    <div class="sep"></div>
+                    <div class="step-item" data-step="4">
+                        <div class="circle">4</div>
+                        <div class="txt">Hospitals</div>
+                    </div>
+                </div>
+            </nav>
+
+            <section class="content">
+                <div class="left-column">
+
+                    <section class="step-panel active" id="panel-1">
+                        <h2>Step 1 — Your Information</h2>
+                        <p class="muted">Enter basic info. This is demo-only (stored in localStorage).</p>
+
+                        <div class="form-grid">
+                            <label class="field">
+                                <span class="label">Full name</span>
+                                <input id="inputName" type="text" placeholder="e.g., John Doe">
+                            </label>
+
+                            <label class="field">
+                                <span class="label">Age</span>
+                                <input id="inputAge" type="number" min="0" max="120" placeholder="30">
+                            </label>
+
+                            <label class="field">
+                                <span class="label">Gender</span>
+                                <select id="inputGender">
+                                    <option value="">Prefer not to say</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                    <option>Other</option>
+                                </select>
+                            </label>
+
+                            <div class="field">
+                                <label for="inputPhone" class="label">Contact number</label>
+                                <div class="flex-phone">
+                                    <select id="countryCode">
+                                        <option value="+1">+1 (USA)</option>
+                                        <option value="+91" selected>+91 (India)</option>
+                                        <option value="+44">+44 (UK)</option>
+                                        <option value="+61">+61 (Australia)</option>
+                                        <option value="+81">+81 (Japan)</option>
+                                        <option value="+86">+86 (China)</option>
+                                        <option value="+49">+49 (Germany)</option>
+                                        <option value="+33">+33 (France)</option>
+                                        <option value="+7">+7 (Russia)</option>
+                                    </select>
+                                    <input id="inputPhone" type="tel" placeholder="98765 43210">
+                                </div>
+                            </div>
+                            <label class="field">
+                                <span class="label">Email</span>
+                                <input id="inputEmail" type="email" placeholder="you@example.com">
+                            </label>
+                        </div>
+
+                        <div class="actions">
+                            <button class="btn" id="toStep2">Next →</button>
+                        </div>
+                    </section>
+
+                    <section class="step-panel" id="panel-2">
+    <h2>Step 2 — Health Issues</h2>
+    <p class="muted">Select conditions that apply. Multi-select supported.</p>
+
+    <label class="field">
+        <span class="label">Symptoms</span>
+        <select id="symptomSelect" multiple size="8">
+            <option value="Fever">Fever</option>
+            <option value="Cough">Cough</option>
+            <option value="Fatigue">Fatigue</option>
+            <option value="Headache">Headache</option>
+            <option value="Nausea">Nausea</option>
+            <option value="Dizziness">Dizziness</option>
+            <option value="Rashes">Rashes</option>
+            <option value="Shortness of Breath">Shortness of Breath</option>
+            <option value="Body Aches">Body Aches</option>
+            <option value="Sore Throat">Sore Throat</option>
+            <option value="Stomach Pain">Stomach Pain</option>
+            <option value="Chest Pain">Chest Pain</option>
+        </select>
+    </label>
+    
+    <div id="selectedSymptomsDisplay" class="selected-tags"></div>
+
+    <label class="field mt">
+        <span class="label">Additional notes</span>
+        <textarea id="inputNotes" placeholder="Symptoms, allergies, medicines..."></textarea>
+    </label>
+
+    <div class="actions">
+        <button class="btn ghost" id="backTo1">← Back</button>
+        <button class="btn" id="toStep3">Next →</button>
+    </div>
+</section>
+                    <section class="step-panel" id="panel-3">
+                        <h2>Step 3 — Live Location</h2>
+                        <p class="muted">Allow browser location or set manually. Map preview will appear.</p>
+
+                        <div class="row">
+                            <div class="col">
+                                <div class="card small">
+                                    <div class="small-head">Location Status</div>
+                                    <div id="locStatus" class="loc-status">No location yet.</div>
+                                    <div class="mt">
+                                        <button class="btn fancy-btn" id="btnGeo">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-map-pin">
+                                                <path d="M12 19.333V4a8 8 0 1 0 0 15.333z"></path>
+                                                <circle cx="12" cy="12" r="3"></circle>
+                                            </svg>
+                                            Get My Location
+                                        </button>
+                                        <button class="btn ghost" id="btnManual">Enter Manually</button>
+                                    </div>
+                                </div>
+
+                                <div class="card small mt">
+                                    <div class="small-head">Manual Entry</div>
+                                    <input id="latManual" placeholder="Latitude (e.g. 28.6139)">
+                                    <input id="lonManual" placeholder="Longitude (e.g. 77.2090)">
+                                    <div class="mt">
+                                        <button class="btn" id="btnSetManual">Set Location</button>
+                                    </div>
+                                </div>
+
+                                <div class="actions mt">
+                                    <button class="btn ghost" id="backTo2">← Back</button>
+                                    <button class="btn" id="toStep4">Next →</button>
+                                </div>
+                            </div>
+
+                            <div class="col map-col">
+                                <div id="miniMap" class="map-small" aria-hidden="true"></div>
+                                <div class="muted small mt">Map preview — your location will appear here.</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="step-panel" id="panel-4">
+                        <h2>Step 4 — Nearby Hospitals</h2>
+                        <p class="muted">Select radius, sort, and interact with hospital cards. Click details for full info.</p>
+
+                        <div class="controls-row">
+                            <label class="inline">Radius:
+                                <select id="radiusSelect">
+                                    <option value="5">5 km</option>
+                                    <option value="10">10 km</option>
+                                    <option value="15">15 km</option>
+                                    <option value="20">20 km</option>
+                                </select>
+                            </label>
+
+                            <label class="inline">Sort:
+                                <select id="sortSelect">
+                                    <option value="distance">Distance</option>
+                                    <option value="beds">Beds available</option>
+                                </select>
+                            </label>
+
+                            <div style="margin-left:auto">
+                                <button class="btn ghost" id="btnRefresh">Refresh</button>
+                            </div>
+                        </div>
+
+                        <div class="split">
+                            <div class="list" id="hospitalList" role="list"></div>
+                            <div class="map-large" id="mapLarge" aria-hidden="true"></div>
+                        </div>
+
+                        <div class="mt">
+                            <div id="tipsBox" class="tips small"></div>
+                        </div>
+
+                        <div class="actions mt">
+                            <button class="btn ghost" id="backTo3">← Back</button>
+                            <button class="btn" id="btnDone">Done</button>
+                        </div>
+                    </section>
+
+                </div>
+
+                <aside class="right-column">
+                    <div class="card">
+                        <h3>Quick Insights</h3>
+                        <canvas id="miniChart" width="320" height="160" aria-hidden="true"></canvas>
+                        <div class="meta small">
+                            <div>Recent checks: <strong id="insChecks">0</strong></div>
+                            <div>Nearby hospitals: <strong id="insHosp">0</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="card mt">
+                        <h3>Last Submission</h3>
+                        <div id="lastSubmission" class="small muted">No submission yet.</div>
+                    </div>
+
+                    <div class="card mt">
+                        <h3>How to use</h3>
+                        <ol class="how small">
+                            <li>Fill info → select issues.</li>
+                            <li>Allow location or enter coordinates manually.</li>
+                            <li>Choose radius and view hospitals on map.</li>
+                            <li>Click hospital for details, call, or directions.</li>
+                        </ol>
+                    </div>
+                </aside>
+
+            </section>
+        </main>
+
+        <footer class="footer">
+            <div>© Smart Health Demo · Not for clinical use</div>
+            <div class="muted small">OpenStreetMap • Leaflet • Local demo</div>
+        </footer>
+    </div>
+
+    <div id="modal" class="modal" aria-hidden="true">
+        <div class="modal-panel">
+            <button class="modal-close" id="modalClose">✕</button>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="/script1.js"></script>
+</body>
+</html>
